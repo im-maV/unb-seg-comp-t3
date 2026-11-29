@@ -37,13 +37,33 @@ docker compose exec gateway sh /fw/firewall_seguro.sh
 ```
 
 ## Capturas (arquivos em ./captures, abrir no Wireshark)
+### Demo do Módulo 1: HTTP sem criptografia
+Execute o demo para iniciar o ambiente em modo inseguro, enviar credenciais fictícias e capturar a requisição HTTP:
+```bash
+sh scripts/demo_modulo1.sh
+```
+
+O script salva a captura em `captures/modulo1_http.pcap` e também exibe os pacotes no terminal com `tcpdump`; não é necessário ter o Wireshark instalado. Use somente as credenciais fictícias do laboratório; elas são transmitidas sem criptografia.
+
+Para consultar a captura novamente, com os containers ativos, execute:
+```bash
+docker compose exec monitor_sniffer tcpdump -nn -A -r /captures/modulo1_http.pcap
+```
+
+### Captura manual
 ```bash
 scripts/capture.sh modulo1_http "tcp port 80"
 ```
 
 ## Derrubar / resetar
+Para reiniciar o ambiente se houver algum estado inconsistente (não é necessário antes de cada demo), execute os dois comandos. Para apenas derrubar o ambiente, execute só o primeiro:
 ```bash
 docker compose down            # mantém data/ e captures/
+docker compose up -d --build
+```
+
+Para remover também os volumes e containers órfãos:
+```bash
 docker compose down -v --remove-orphans
 ```
 

@@ -1,6 +1,6 @@
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Form
 
 MODO = os.getenv("MODO", "inseguro")
 
@@ -15,3 +15,15 @@ def hello():
 @app.get("/health")
 def health():
     return {"status": "ok", "modo": MODO}
+
+
+if MODO == "inseguro":
+
+    @app.post("/demo/login")
+    def demo_login(usuario: str = Form(...), senha: str = Form(...)):
+        return {
+            "demo": True,
+            "message": "Requisicao recebida sem autenticacao; use somente no laboratorio.",
+            "usuario_recebido": usuario,
+            "senha_recebida": bool(senha),
+        }
