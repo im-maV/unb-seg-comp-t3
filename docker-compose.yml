@@ -95,7 +95,7 @@ services:
     cap_add: [ NET_ADMIN ]
     env_file: .env
     environment:
-      MODO: ${MODO:-inseguro}
+      MODE: ${MODE:-inseguro}
       DATABASE_URL: sqlite:////data/rh.db
     volumes:
       - ./data:/data
