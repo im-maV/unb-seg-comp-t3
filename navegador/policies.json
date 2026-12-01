@@ -1,0 +1,23 @@
+{
+  "policies": {
+    "Certificates": {
+      "Install": ["/certs/ca.crt"]
+    },
+    "Homepage": {
+      "URL": "http://rh.empresa.local/",
+      "StartPage": "homepage"
+    },
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "DontCheckDefaultBrowser": true,
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisableAppUpdate": true,
+    "CaptivePortal": false,
+    "NetworkPrediction": false,
+    "DNSOverHTTPS": {
+      "Enabled": false,
+      "Locked": true
+    }
+  }
+}

@@ -24,9 +24,28 @@ x-cliente: &cliente
     - "rh.empresa.local:172.21.0.10"
   volumes:
     - ./clients/tests:/tests:ro
+    - ./clients/tools:/tools:ro
     - ./certs:/certs:ro
     - ./evidencias:/evidencias
   depends_on: [ gateway ]
+
+# Firefox acessível pelo navegador do host via noVNC (perfil "navegador", opcional).
+# Ele compartilha a pilha de rede de um cliente (network_mode: service:...): usa o mesmo IP,
+# as mesmas rotas pelo gateway e o mesmo /etc/hosts. Assim o tráfego do navegador passa pelo
+# firewall e pelo sniffer, e o Nginx o trata como aquela estação.
+x-navegador: &navegador
+  image: jlesage/firefox:v26.09.1
+  profiles: [ navegador ]
+  shm_size: "1gb" # o Firefox usa /dev/shm; o padrão de 64 MB derruba abas
+  environment:
+    FF_OPEN_URL: http://rh.empresa.local/
+    KEEP_APP_RUNNING: "1"
+    DISPLAY_WIDTH: "1440"
+    DISPLAY_HEIGHT: "900"
+    TZ: America/Sao_Paulo
+  volumes:
+    - ./certs:/certs:ro # a CA do laboratório é instalada pela política abaixo
+    - ./navegador/policies.json:/usr/lib/firefox/distribution/policies.json:ro
 
 networks:
   rede_clientes:
@@ -67,6 +86,7 @@ services:
     cap_add: [ NET_ADMIN, NET_RAW ]
     volumes:
       - ./captures:/captures
+      - ./monitor_sniffer/analise:/analise:ro
     depends_on: [ gateway ]
 
   web:
@@ -83,6 +103,7 @@ services:
       - ./nginx:/etc/nginx/modes:ro
       - ./nginx/entrypoint.sh:/entrypoint.sh:ro
       - ./certs:/etc/nginx/certs:ro
+      - ./frontend:/usr/share/nginx/html:ro # SPA
     networks:
       rede_servidor:
         ipv4_address: 172.21.0.10
@@ -107,6 +128,8 @@ services:
     <<: *cliente
     container_name: cliente_func
     hostname: cliente-func
+    ports:
+      - "127.0.0.1:5801:5800" # noVNC do navegador_func (só responde com o perfil "navegador")
     networks:
       rede_clientes:
         ipv4_address: 172.20.0.10
@@ -115,6 +138,22 @@ services:
     <<: *cliente
     container_name: cliente_rh
     hostname: cliente-rh
+    ports:
+      - "127.0.0.1:5800:5800" # noVNC do navegador_rh (só responde com o perfil "navegador")
     networks:
       rede_clientes:
         ipv4_address: 172.20.0.20
+
+  # http://localhost:5800 -> Firefox na estação do RH (172.20.0.20)
+  navegador_rh:
+    <<: *navegador
+    container_name: navegador_rh
+    network_mode: "service:cliente_rh"
+    depends_on: [ cliente_rh ]
+
+  # http://localhost:5801 -> Firefox na estação do funcionário (172.20.0.10)
+  navegador_func:
+    <<: *navegador
+    container_name: navegador_func
+    network_mode: "service:cliente_func"
+    depends_on: [ cliente_func ]

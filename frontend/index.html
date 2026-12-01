@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal RH</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">Portal RH <span class="sutil">· Empresa Fictícia</span></div>
+    <div id="sessao" class="sessao" hidden>
+      <span id="sessao-nome"></span>
+      <span id="sessao-papel" class="selo"></span>
+      <button id="sair" class="secundario" type="button">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="tela-carregando" class="cartao estreito">
+      <p class="sutil">Carregando…</p>
+    </section>
+
+    <section id="tela-login" class="cartao estreito" hidden>
+      <h1>Entrar</h1>
+      <p class="sutil">Ambiente de laboratório. Todos os dados são fictícios.</p>
+      <form id="form-login">
+        <label>Usuário
+          <input name="usuario" autocomplete="username" required maxlength="64">
+        </label>
+        <label>Senha
+          <input name="senha" type="password" autocomplete="current-password" required maxlength="128">
+        </label>
+        <button type="submit">Entrar</button>
+        <p id="login-erro" class="mensagem erro" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="tela-painel" hidden>
+      <div class="cartao">
+        <h2>Meus holerites</h2>
+        <div class="rolagem">
+          <table>
+            <thead>
+              <tr><th>Competência</th><th class="num">Bruto</th><th class="num">Descontos</th><th class="num">Líquido</th><th>Integridade</th></tr>
+            </thead>
+            <tbody id="corpo-meus"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="bloco-folha" class="cartao" hidden>
+        <h2>Folha salarial</h2>
+        <p class="sutil">Edição restrita ao papel RH e à estação do RH. Cada alteração é reassinada com HMAC e registrada na auditoria.</p>
+        <div class="rolagem">
+          <table>
+            <thead>
+              <tr><th>Funcionário</th><th>Competência</th><th class="num">Bruto (R$)</th><th class="num">Descontos (R$)</th><th class="num">Líquido</th><th>Integridade</th><th></th></tr>
+            </thead>
+            <tbody id="corpo-folha"></tbody>
+          </table>
+        </div>
+        <p id="folha-msg" class="mensagem" role="status"></p>
+      </div>
+
+      <div id="bloco-auditoria" class="cartao" hidden>
+        <h2>Auditoria recente</h2>
+        <ul id="lista-auditoria" class="auditoria"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

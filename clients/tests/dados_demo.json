@@ -1,0 +1,24 @@
+{
+  "_aviso": "Dados FICTÍCIOS do laboratório. Usuários e senhas precisam bater com app/seed.py.",
+  "host": "rh.empresa.local",
+  "clientes": {
+    "cliente_func": {
+      "ip": "172.20.0.10",
+      "usuario": "ana.silva",
+      "senha": "AcessoPortal2026",
+      "papel": "funcionario"
+    },
+    "cliente_rh": {
+      "ip": "172.20.0.20",
+      "usuario": "carla.mendes",
+      "senha": "GestaoRH2026",
+      "papel": "rh"
+    }
+  },
+  "edicao": {
+    "usuario": "ana.silva",
+    "competencia": "2026-11",
+    "salario_bruto": 7450.0,
+    "descontos": 1650.0
+  }
+}

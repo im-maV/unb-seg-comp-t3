@@ -1,0 +1,59 @@
+:root {
+  --fundo: #f4f5f7;
+  --cartao: #ffffff;
+  --texto: #1d2330;
+  --sutil: #667085;
+  --borda: #dde1e7;
+  --primaria: #1f5fbf;
+  --ok: #1a7f4b;
+  --erro: #b42318;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+
+.topo {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem;
+  padding: .75rem 1.25rem; background: var(--cartao); border-bottom: 1px solid var(--borda);
+}
+.marca { font-weight: 700; }
+.sessao { display: flex; align-items: center; gap: .6rem; }
+
+main { max-width: 64rem; margin: 1.5rem auto; padding: 0 1rem; display: grid; gap: 1rem; }
+.cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; padding: 1.25rem; }
+.cartao + .cartao { margin-top: 1rem; }
+.estreito { max-width: 24rem; width: 100%; margin: 3rem auto; }
+h1, h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+.sutil { color: var(--sutil); font-size: .9em; }
+
+form { display: grid; gap: .8rem; margin-top: 1rem; }
+label { display: grid; gap: .3rem; font-size: .9rem; }
+input { font: inherit; padding: .45rem .6rem; border: 1px solid var(--borda); border-radius: 6px; }
+td input { width: 8.5rem; text-align: right; }
+button {
+  font: inherit; cursor: pointer; padding: .45rem .9rem; border-radius: 6px;
+  border: 1px solid var(--primaria); background: var(--primaria); color: #fff;
+}
+button.secundario { background: transparent; color: var(--primaria); }
+button:disabled { opacity: .6; cursor: wait; }
+
+.rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th, td { padding: .5rem .6rem; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: middle; }
+th { color: var(--sutil); font-weight: 600; font-size: .82rem; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.forte { font-weight: 600; }
+
+.selo { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .78rem; background: #eef2f8; color: var(--primaria); }
+.selo.ok { background: #e7f5ee; color: var(--ok); }
+.selo.falha { background: #fdecea; color: var(--erro); }
+
+.mensagem { min-height: 1.2em; margin: .6rem 0 0; }
+.mensagem.erro { color: var(--erro); }
+.mensagem.sucesso { color: var(--ok); }
+
+.auditoria { list-style: none; margin: 0; padding: 0; font-size: .85rem; display: grid; gap: .35rem; }
