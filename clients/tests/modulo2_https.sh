@@ -1,5 +1,24 @@
 #!/bin/sh
-# PLACEHOLDER - Módulo 2: HTTPS e validação de certificado
+# Módulo 2: HTTPS e validação de certificado
 # curl --cacert /certs/ca.crt https://rh.empresa.local/login
-# openssl s_client -connect 172.21.0.10:443 -CAfile /certs/ca.crt -showcerts
-# curl https://rh.empresa.local/login   # sem --cacert: deve falhar a validação
+set -eu
+
+# A CA local valida o servidor; o cookie jar reenvia a sessao pela conexao TLS.
+. /tests/sample_data.sh
+
+COOKIE_JAR=$(mktemp)
+trap 'rm -f "$COOKIE_JAR"' EXIT
+
+curl --fail --show-error --silent --max-time 5 \
+    --cacert /certs/ca.crt \
+    --cookie-jar "$COOKIE_JAR" \
+    -H 'Content-Type: application/x-www-form-urlencoded' \
+    --data "user=$USER&password=$PASSWORD" \
+    "https://$HOST/login"
+printf '\n'
+
+curl --fail --show-error --silent --max-time 5 \
+    --cacert /certs/ca.crt \
+    --cookie "$COOKIE_JAR" \
+    "https://$HOST/profile"
+printf '\n'

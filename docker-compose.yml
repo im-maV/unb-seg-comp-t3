@@ -9,8 +9,6 @@
 # As duas redes são "internal: true": não há NAT nem acesso à internet/host.
 # O único caminho entre clientes e servidor é o gateway (onde o firewall roda).
 
-
-
 ### ROUTE_VIA: Roteador (ou proximo gateway) -> quem sabe chegar ao destino
 ### ROUTE_NET: Rede de Destino, onde os pacotes serão entregue
 
@@ -18,9 +16,9 @@ name: rh-portal
 
 x-cliente: &cliente
   build: ./clients
-  cap_add: [NET_ADMIN]          # só para adicionar a rota via gateway no entrypoint
+  cap_add: [ NET_ADMIN ] # só para adicionar a rota via gateway no entrypoint
   environment:
-    ROUTE_NET: 172.21.0.0/24  # ip da rede de destino (serviores)
+    ROUTE_NET: 172.21.0.0/24 # ip da rede de destino (serviores)
     ROUTE_VIA: 172.20.0.2 # ip do roteador (gateway)
   extra_hosts:
     - "rh.empresa.local:172.21.0.10"
@@ -28,7 +26,7 @@ x-cliente: &cliente
     - ./clients/tests:/tests:ro
     - ./certs:/certs:ro
     - ./evidencias:/evidencias
-  depends_on: [gateway]
+  depends_on: [ gateway ]
 
 networks:
   rede_clientes:
@@ -49,38 +47,38 @@ services:
     build: ./gateway
     container_name: gateway
     hostname: gateway
-    cap_add: [NET_ADMIN]
+    cap_add: [ NET_ADMIN ]
     sysctls:
       net.ipv4.ip_forward: "1"
     environment:
-      FW_MODE: ${FW_MODE:-aberto}      # aberto | seguro  (ver gateway/)
+      FW_MODE: ${FW_MODE:-aberto} # aberto | seguro  (ver gateway/)
     volumes:
       - ./gateway:/fw:ro
     networks:
       rede_clientes:
-        ipv4_address: 172.20.0.2    # conecta gateway a rede de clientes
-      rede_servidor: 
-        ipv4_address: 172.21.0.2  # conecta gayteway ao servidor
+        ipv4_address: 172.20.0.2 # conecta gateway a rede de clientes
+      rede_servidor:
+        ipv4_address: 172.21.0.2 # conecta gayteway ao servidor
 
   monitor_sniffer:
     build: ./monitor_sniffer
     container_name: monitor_sniffer
-    network_mode: "service:gateway"    # enxerga as duas interfaces do gateway
-    cap_add: [NET_ADMIN, NET_RAW]
+    network_mode: "service:gateway" # enxerga as duas interfaces do gateway
+    cap_add: [ NET_ADMIN, NET_RAW ]
     volumes:
       - ./captures:/captures
-    depends_on: [gateway]
+    depends_on: [ gateway ]
 
   web:
     image: nginx:alpine
     container_name: web
     hostname: web
-    cap_add: [NET_ADMIN]
-    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    cap_add: [ NET_ADMIN ]
+    entrypoint: [ "/bin/sh", "/entrypoint.sh" ]
     environment:
-      NGINX_MODE: ${NGINX_MODE:-http}  # http | https
-      ROUTE_NET: 172.20.0.0/24  # devolve resposta a rede de clientes
-      ROUTE_VIA: 172.21.0.2   # ip do gatewaay
+      NGINX_MODE: ${NGINX_MODE:-http} # http | https
+      ROUTE_NET: 172.20.0.0/24 # devolve resposta a rede de clientes
+      ROUTE_VIA: 172.21.0.2 # ip do gatewaay
     volumes:
       - ./nginx:/etc/nginx/modes:ro
       - ./nginx/entrypoint.sh:/entrypoint.sh:ro
@@ -88,15 +86,16 @@ services:
     networks:
       rede_servidor:
         ipv4_address: 172.21.0.10
-    depends_on: [app, gateway]
+    depends_on: [ app, gateway ]
 
   app:
     build: ./app
     container_name: app
     hostname: app
-    cap_add: [NET_ADMIN]
+    cap_add: [ NET_ADMIN ]
     env_file: .env
     environment:
+      MODE: ${MODE:-inseguro}
       DATABASE_URL: sqlite:////data/rh.db
     volumes:
       - ./data:/data
