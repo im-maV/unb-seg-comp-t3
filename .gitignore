@@ -7,8 +7,6 @@ captures/*
 !captures/.gitkeep
 evidencias/logs/*
 !evidencias/logs/.gitkeep
-evidencias/imagens/*
-!evidencias/imagens/.gitkeep
 evidencias/*.txt
 __pycache__/
 *.pyc
