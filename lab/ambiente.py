@@ -101,6 +101,18 @@ def salvar_texto(caminho: Path, texto: str) -> Path:
 
 # Preparação e ciclo de vida
 
+def _segredos_placeholder(arquivo_env: Path) -> list[str]:
+    nomes = []
+    for linha in arquivo_env.read_text(encoding="utf-8").splitlines():
+        if linha.lstrip().startswith("#") or "=" not in linha:
+            continue
+        nome, valor = linha.split("=", 1)
+        valor = valor.split("#", 1)[0].strip().strip("\"'")
+        if valor == "troque-me":
+            nomes.append(nome.strip())
+    return nomes
+
+
 def preparar() -> bool:
     """Cria .env e pastas de saída; devolve se as redes internas estão isoladas."""
     arquivo_env = RAIZ / ".env"
@@ -108,8 +120,13 @@ def preparar() -> bool:
         modelo = (RAIZ / ".env.example").read_text(encoding="utf-8")
         arquivo_env.write_text(re.sub("troque-me", lambda _: secrets.token_hex(32), modelo), encoding="utf-8")
         ok(".env criado a partir do .env.example, com segredos aleatórios")
-    elif "troque-me" in arquivo_env.read_text(encoding="utf-8"):
-        aviso(".env ainda usa 'troque-me' como segredo (HMAC_KEY etc.); troque por valores aleatórios.")
+    else:
+        placeholders = _segredos_placeholder(arquivo_env)
+        if placeholders:
+            aviso(
+                f".env ainda usa 'troque-me' em {', '.join(placeholders)}; "
+                "troque esses valores por segredos aleatórios."
+            )
 
     for pasta in (LOGS, CAPTURAS, CERTS):
         pasta.mkdir(parents=True, exist_ok=True)

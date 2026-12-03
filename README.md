@@ -44,9 +44,10 @@ Cada holerite é assinado com HMAC-SHA256 (`app/hmac_tools.py`), e cada edição
 python3 -m lab modulo1     # HTTP: captura e mostra credenciais, cookie e salários em texto claro
 python3 -m lab modulo2     # HTTPS: mesma captura cifrada, handshake TLS, validação do certificado e comparativo
 python3 -m lab comparar    # só refaz o comparativo HTTP x HTTPS a partir das evidências existentes
+python3 -m lab modulo3     # autenticação, autorização por papel e adulteração detectada por HMAC
 ```
 
-Cada módulo executa os passos abaixo:
+Os módulos 1 e 2 executam os passos abaixo:
 1. sobe o ambiente no modo certo;
 2. recria o banco;
 3. inicia o tcpdump no gateway;
@@ -55,6 +56,18 @@ Cada módulo executa os passos abaixo:
    - **RH:** login → consulta → folha → edição → logout;
 5. disseca o pcap com scapy (`monitor_sniffer/analise/analisar_pcap.py`);
 6. confere as evidências e grava os resultados.
+
+O Módulo 3 sobe o portal em HTTPS, recria os dados fictícios e executa a matriz de
+testes de acesso (`clients/tests/modulo3_auth.py`): login válido e inválido, acesso sem
+sessão, cookie inventado, cookie reutilizado após o logout, folha restrita ao papel
+`rh`, leitura do holerite de outro funcionário (404, proteção contra IDOR) e bloqueio
+de edição por estação (Nginx, por IP) e por papel (app). Em seguida, altera um centavo
+do salário diretamente no banco sem recalcular o HMAC e confirma que a API reporta
+integridade inválida. Ao final, recria os dados para deixar os holerites íntegros.
+
+O HMAC protege os **dados armazenados**: detecta alteração feita fora da aplicação.
+A chave fica só no servidor, então o cliente não consegue refazer a conta, e a
+integridade em trânsito fica a cargo do TLS (Módulo 2).
 
 ### Evidências geradas
 
@@ -68,6 +81,8 @@ Cada módulo executa os passos abaixo:
 | `evidencias/logs/modulo2_certificado.json` | certificado, cadeia e testes de validação (CA ausente, nome errado) |
 | `evidencias/logs/modulo2_chaves_tls.log` | chaves de sessão TLS (SSLKEYLOGFILE) |
 | `evidencias/logs/comparativo_http_https.md` | tabela comparativa para o relatório |
+| `evidencias/logs/modulo3_relatorio.md` | resultados de autenticação e detecção de adulteração por HMAC |
+| `evidencias/logs/modulo3_testes.json`, `evidencias/logs/modulo3_resumo.json` | registros estruturados dos testes do Módulo 3 |
 
 **Decifrar o HTTPS no Wireshark:** em *Preferências → Protocols → TLS → (Pre)-Master-Secret log filename*, aponte para `evidencias/logs/modulo2_chaves_tls.log`. Isso mostra que o conteúdo só fica ilegível para quem não tem as chaves.
 
@@ -126,7 +141,7 @@ python3 -m lab analisar teste.pcap              # disseca qualquer pcap de captu
 python3 -m lab down                             # derruba os containers
 ```
 
-Fora as portas do noVNC (5800 e 5801, só em `127.0.0.1`), nada é publicado no host: todo acesso parte de um cliente.
+Fora as portas do noVNC (5800 e 5801, só em `127.0.0.1`), nada é publicado no host: todo acesso parte de um cliente. Exemplo de teste manual a partir de um cliente:
 ```bash
 docker compose exec cliente_rh curl --cacert /certs/ca.crt https://rh.empresa.local/api/health
 ```
@@ -143,7 +158,7 @@ Os arquivos criados pelos containers (como `certs/*.key`) pertencem ao root no W
 - `app/`: API FastAPI (sessões, papéis, holerites com HMAC, auditoria).
 - `frontend/`: SPA (HTML + JavaScript puro) servida pelo Nginx.
 - `nginx/`: modos `http.conf` e `https.conf`, com rotas comuns em `portal.inc`.
-- `clients/tests/`: scripts executados nos clientes (`portal_cliente.py`, `tls_info.py`, `dados_demo.json`).
+- `clients/tests/`: scripts executados nos clientes (`portal_cliente.py`, `modulo3_auth.py`, `tls_info.py`, `dados_demo.json`).
 - `clients/tools/gen_certs.py`: geração da CA e do certificado (biblioteca cryptography).
 - `monitor_sniffer/analise/`: dissecador de pcap (scapy).
 - `navegador/policies.json`: política do Firefox (instala a CA do laboratório e define a página inicial).
