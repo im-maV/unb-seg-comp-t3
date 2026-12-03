@@ -45,6 +45,7 @@ python3 -m lab modulo1     # HTTP: captura e mostra credenciais, cookie e salár
 python3 -m lab modulo2     # HTTPS: mesma captura cifrada, handshake TLS, validação do certificado e comparativo
 python3 -m lab comparar    # só refaz o comparativo HTTP x HTTPS a partir das evidências existentes
 python3 -m lab modulo3     # autenticação, autorização por papel e adulteração detectada por HMAC
+python3 -m lab modulo4     # firewall: conexões permitidas x bloqueadas, antes e depois, com registros de bloqueio
 ```
 
 Os módulos 1 e 2 executam os passos abaixo:
@@ -83,8 +84,51 @@ integridade em trânsito fica a cargo do TLS (Módulo 2).
 | `evidencias/logs/comparativo_http_https.md` | tabela comparativa para o relatório |
 | `evidencias/logs/modulo3_relatorio.md` | resultados de autenticação e detecção de adulteração por HMAC |
 | `evidencias/logs/modulo3_testes.json`, `evidencias/logs/modulo3_resumo.json` | registros estruturados dos testes do Módulo 3 |
+| `captures/modulo4_{antes,depois}_{clientes,servidores}.pcap` | capturas do Módulo 4 nos dois lados do gateway |
+| `evidencias/logs/modulo4_tabela_regras.md` | política de segurança e tabela de regras aplicadas, com contadores |
+| `evidencias/logs/modulo4_bloqueios.log` | registros de bloqueio do firewall (ulogd2) |
+| `evidencias/logs/modulo4_iptables.txt` | saída bruta de `iptables-save -c` e `iptables -L -v -n` |
+| `evidencias/logs/modulo4_nmap.txt` | varreduras nmap antes e depois |
+| `evidencias/logs/modulo4_testes.json` | cada teste de conexão, antes e depois, com captura e registro |
+| `evidencias/logs/modulo4_relatorio.md` | relatório do Módulo 4 |
 
 **Decifrar o HTTPS no Wireshark:** em *Preferências → Protocols → TLS → (Pre)-Master-Secret log filename*, aponte para `evidencias/logs/modulo2_chaves_tls.log`. Isso mostra que o conteúdo só fica ilegível para quem não tem as chaves.
+
+## Módulo 4: firewall, controle de acesso e monitoramento
+
+O firewall roda no `gateway` com iptables (`gateway/firewall_seguro.sh`). A política padrão é DROP, e só passam as conexões de que o portal precisa:
+
+| Política | Regras |
+|---|---|
+| Portal só por HTTPS; a porta 80 só redireciona para HTTPS | R04, R05 |
+| Porta administrativa 8443 só da estação do RH; as outras recebem REJECT | R06, R07 |
+| Nenhuma estação acessa o backend (`app:8000`) direto; só o Nginx | R08 |
+| Ping de diagnóstico ao servidor web, com limite de taxa | R09 |
+| Servidores não iniciam conexões com as estações | R10 |
+| Anti-spoofing, firewall com estado, gateway sem serviços expostos | R01 a R03, R12 a R15 |
+| Todo o resto é descartado e registrado | R11, R15 |
+
+Cada regra tem um comentário `Rnn: descrição`. O `python3 -m lab modulo4` monta a tabela de regras a partir do que está aplicado no kernel (`iptables-save -c`), com o contador de pacotes de cada regra.
+
+**Registros de bloqueio:** as regras de bloqueio mandam o pacote ao NFLOG antes de descartá-lo, e o `ulogd2` grava cada um em `/var/log/firewall/bloqueios.log` no gateway, no formato do alvo LOG (`FW-BLOQ-ADMIN: IN=... SRC=... DST=... DPT=8443 ...`). O alvo LOG não serve aqui: o kernel o ignora fora do namespace de rede inicial, ou seja, dentro de containers.
+
+O `python3 -m lab modulo4` executa os passos abaixo:
+1. sobe o ambiente com o firewall **aberto** e roda a matriz de testes (`clients/tests/modulo4_testes.json`), capturando nas duas interfaces do gateway;
+2. faz uma varredura nmap a partir de cada estação;
+3. sobe de novo com o firewall **seguro**, confere que o fluxo do portal continua funcionando e repete os testes, as capturas e a varredura;
+4. coleta regras, contadores e registros de bloqueio, disseca os pcaps e confere cada teste.
+
+Ao final, o ambiente fica com o firewall seguro ativo. Comandos úteis para acompanhar ao vivo (funcionam também no `cmd` do Windows):
+```bash
+docker exec gateway tail -f /var/log/firewall/bloqueios.log                 # bloqueios em tempo real
+docker exec gateway iptables -L FORWARD -v -n --line-numbers                # regras e contadores
+docker exec gateway sh /fw/firewall_aberto.sh                               # desliga o firewall (antes)
+docker exec gateway sh /fw/firewall_seguro.sh                               # liga o firewall (depois)
+docker exec cliente_func python /tests/modulo4_firewall.py --perfil cliente_func --cacert /certs/ca.crt
+docker exec gateway ip -br -4 addr                                          # qual ethN é de qual rede
+```
+
+O `app` ganhou uma rota de volta para a rede de clientes via gateway, como o `web`. Sem ela, o SYN de uma estação já chegava ao backend e só a resposta se perdia. Com a rota, quem isola o backend é o firewall (regra R08), e o teste "antes" mostra o backend acessível sem ele.
 
 ## Configuração (.env)
 
@@ -158,9 +202,9 @@ Os arquivos criados pelos containers (como `certs/*.key`) pertencem ao root no W
 - `app/`: API FastAPI (sessões, papéis, holerites com HMAC, auditoria).
 - `frontend/`: SPA (HTML + JavaScript puro) servida pelo Nginx.
 - `nginx/`: modos `http.conf` e `https.conf`, com rotas comuns em `portal.inc`.
-- `clients/tests/`: scripts executados nos clientes (`portal_cliente.py`, `modulo3_auth.py`, `tls_info.py`, `dados_demo.json`).
+- `clients/tests/`: scripts executados nos clientes (`portal_cliente.py`, `tls_info.py`, `modulo3_auth.py`, `modulo4_firewall.py`, `dados_demo.json`, `modulo4_testes.json`).
 - `clients/tools/gen_certs.py`: geração da CA e do certificado (biblioteca cryptography).
-- `monitor_sniffer/analise/`: dissecador de pcap (scapy).
+- `monitor_sniffer/analise/`: dissecadores de pcap (scapy): `analisar_pcap.py` (HTTP/TLS) e `analisar_firewall.py` (tentativas de conexão).
 - `navegador/policies.json`: política do Firefox (instala a CA do laboratório e define a página inicial).
-- `gateway/`: gateway e regras de firewall (Módulo 4).
+- `gateway/`: gateway, regras de firewall (`firewall_aberto.sh`, `firewall_seguro.sh`) e registro de bloqueios (`ulogd.conf`).
 - `certs/`, `captures/`, `evidencias/`: arquivos gerados.
