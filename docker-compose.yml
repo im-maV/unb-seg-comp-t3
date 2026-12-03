@@ -71,6 +71,7 @@ services:
       net.ipv4.ip_forward: "1"
     environment:
       FW_MODE: ${FW_MODE:-aberto} # aberto | seguro  (ver gateway/)
+      TZ: America/Sao_Paulo # horário local nos registros de bloqueio (/var/log/firewall/bloqueios.log)
     volumes:
       - ./gateway:/fw:ro
     networks:
@@ -118,6 +119,10 @@ services:
     environment:
       MODE: ${MODE:-inseguro}
       DATABASE_URL: sqlite:////data/rh.db
+      # Rota de volta para a rede de clientes, como a do web: o backend é roteável e quem o isola
+      # das estações é o firewall (regra R08 do Módulo 4), não a falta de rota.
+      ROUTE_NET: 172.20.0.0/24
+      ROUTE_VIA: 172.21.0.2
     volumes:
       - ./data:/data
     networks:

@@ -4,7 +4,7 @@ import json
 import sys
 
 from . import ambiente as amb
-from . import comparar, modulo1, modulo2
+from . import comparar, modulo1, modulo2, modulo4
 from .captura import analisar, capturar
 from .saida import FalhaLab, erro, ok
 
@@ -40,6 +40,8 @@ def main() -> int:
         func=lambda a: modulo1.executar())
     sub.add_parser("modulo2", help="HTTPS/TLS: captura, certificado e comparativo").set_defaults(
         func=lambda a: modulo2.executar())
+    sub.add_parser("modulo4", help="firewall: tabela de regras, conexões permitidas x bloqueadas e registros de bloqueio"
+                   ).set_defaults(func=lambda a: modulo4.executar())
     sub.add_parser("comparar", help="gera o comparativo HTTP x HTTPS das evidências existentes").set_defaults(
         func=lambda a: comparar.executar())
 

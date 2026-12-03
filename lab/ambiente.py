@@ -19,6 +19,7 @@ CERTS = RAIZ / "certs"
 DADOS = json.loads((RAIZ / "clients" / "tests" / "dados_demo.json").read_text(encoding="utf-8"))
 HOST = DADOS["host"]
 IP_GATEWAY_CLIENTES = "172.20.0.2"
+IP_GATEWAY_SERVIDORES = "172.21.0.2"
 ARQUIVOS_CERT = ("ca.crt", "ca.key", "server.crt", "server.key")
 IMAGEM_CLIENTE = "rh-portal-cliente_func"  # nome que o Compose dá à imagem (projeto "rh-portal")
 
@@ -154,16 +155,24 @@ def resetar_banco() -> None:
     ok("banco recriado com os dados fictícios iniciais")
 
 
-def interface_clientes() -> str:
-    """Interface do gateway ligada à rede de clientes (a ordem eth0/eth1 não é garantida)."""
-    if os.environ.get("IFACE"):
-        return os.environ["IFACE"]
+def interface_com_ip(ip: str) -> str:
+    """Interface do gateway que tem este IP (a ordem eth0/eth1 não é garantida)."""
     r = executar("gateway", "ip", "-o", "-4", "addr", "show")
     for linha in r.stdout.splitlines():
         partes = linha.split()
-        if len(partes) >= 4 and partes[3].split("/")[0] == IP_GATEWAY_CLIENTES:
+        if len(partes) >= 4 and partes[3].split("/")[0] == ip:
             return partes[1].split("@")[0]
-    raise FalhaLab(f"Nenhuma interface do gateway tem o IP {IP_GATEWAY_CLIENTES}:\n{r.stdout}")
+    raise FalhaLab(f"Nenhuma interface do gateway tem o IP {ip}:\n{r.stdout}")
+
+
+def interface_clientes() -> str:
+    """Interface do gateway ligada à rede de clientes."""
+    return os.environ.get("IFACE") or interface_com_ip(IP_GATEWAY_CLIENTES)
+
+
+def interface_servidores() -> str:
+    """Interface do gateway ligada à rede de servidores."""
+    return interface_com_ip(IP_GATEWAY_SERVIDORES)
 
 
 def registrar_rotas(destino: Path, servicos: list[str]) -> Path:
@@ -179,7 +188,8 @@ def registrar_rotas(destino: Path, servicos: list[str]) -> Path:
 
 # Clientes e certificados
 
-def executar_cliente(perfil: str, base: str, cacert: str | None = None, env: dict | None = None) -> dict:
+def executar_cliente(perfil: str, base: str, cacert: str | None = None, env: dict | None = None,
+                     exigir: bool = True) -> dict:
     comando = ["python", "/tests/portal_cliente.py", "--perfil", perfil, "--base", base]
     if cacert:
         comando += ["--cacert", cacert]
@@ -189,6 +199,8 @@ def executar_cliente(perfil: str, base: str, cacert: str | None = None, env: dic
         info(f"{perfil}: {passo['metodo']} {passo['caminho']} -> {passo['status']} "
              f"(esperado {passo['esperado']}) [{marca}] {passo['acao']}")
     if not dados["sucesso"]:
+        if not exigir:
+            return dados
         raise FalhaLab(f"O fluxo do {perfil} não se comportou como esperado. {dados.get('erro') or ''}".strip())
     ok(f"fluxo do {perfil} ({dados['usuario']}) concluído")
     return dados

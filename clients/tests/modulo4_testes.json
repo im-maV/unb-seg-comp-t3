@@ -1,0 +1,81 @@
+{
+  "_sobre": "Matriz de testes do Módulo 4. 'esperado' é o resultado com o firewall seguro; 'regra' é o ID do comentário da regra em gateway/firewall_seguro.sh. Cada teste roda no container indicado em 'origem'.",
+  "prazo_segundos": 3,
+  "testes": [
+    {
+      "id": "T01", "origem": "cliente_func", "tipo": "http",
+      "destino": "172.21.0.10", "porta": 443, "url": "https://rh.empresa.local/api/health", "http_esperado": 200,
+      "servico": "portal (HTTPS 443)", "descricao": "estação do funcionário acessa o portal por HTTPS",
+      "esperado": "permitido", "regra": "R04"
+    },
+    {
+      "id": "T02", "origem": "cliente_func", "tipo": "http",
+      "destino": "172.21.0.10", "porta": 80, "url": "http://rh.empresa.local/api/health", "http_esperado": 301,
+      "servico": "HTTP 80 (redirecionamento)", "descricao": "a porta 80 só devolve o redirecionamento 301 para HTTPS",
+      "esperado": "permitido", "regra": "R05"
+    },
+    {
+      "id": "T03", "origem": "cliente_rh", "tipo": "http",
+      "destino": "172.21.0.10", "porta": 8443, "url": "https://rh.empresa.local:8443/api/health", "http_esperado": 200,
+      "servico": "porta administrativa (8443)", "descricao": "estação do RH usa a porta administrativa",
+      "esperado": "permitido", "regra": "R06"
+    },
+    {
+      "id": "T04", "origem": "cliente_func", "tipo": "http",
+      "destino": "172.21.0.10", "porta": 8443, "url": "https://rh.empresa.local:8443/api/health", "http_esperado": 200,
+      "servico": "porta administrativa (8443)", "descricao": "estação do funcionário tenta a porta administrativa",
+      "esperado": "bloqueado", "regra": "R07"
+    },
+    {
+      "id": "T05", "origem": "cliente_func", "tipo": "http",
+      "destino": "172.21.0.11", "porta": 8000, "url": "http://172.21.0.11:8000/api/health", "http_esperado": 200,
+      "servico": "backend FastAPI (8000)", "descricao": "estação do funcionário acessa o backend direto, sem o Nginx",
+      "esperado": "bloqueado", "regra": "R08"
+    },
+    {
+      "id": "T06", "origem": "cliente_rh", "tipo": "http",
+      "destino": "172.21.0.11", "porta": 8000, "url": "http://172.21.0.11:8000/api/health", "http_esperado": 200,
+      "servico": "backend FastAPI (8000)", "descricao": "nem a estação do RH acessa o backend direto",
+      "esperado": "bloqueado", "regra": "R08"
+    },
+    {
+      "id": "T07", "origem": "cliente_func", "tipo": "ping", "destino": "172.21.0.10",
+      "servico": "ICMP echo", "descricao": "ping de diagnóstico no servidor web",
+      "esperado": "permitido", "regra": "R09"
+    },
+    {
+      "id": "T08", "origem": "cliente_func", "tipo": "ping", "destino": "172.21.0.11",
+      "servico": "ICMP echo", "descricao": "ping no backend",
+      "esperado": "bloqueado", "regra": "R08"
+    },
+    {
+      "id": "T09", "origem": "cliente_func", "tipo": "tcp", "destino": "172.21.0.10", "porta": 22,
+      "servico": "SSH (22)", "descricao": "acesso remoto ao servidor web",
+      "esperado": "bloqueado", "regra": "R11"
+    },
+    {
+      "id": "T10", "origem": "cliente_rh", "tipo": "tcp", "destino": "172.21.0.10", "porta": 5432,
+      "servico": "PostgreSQL (5432)", "descricao": "porta de banco de dados no servidor web",
+      "esperado": "bloqueado", "regra": "R11"
+    },
+    {
+      "id": "T11", "origem": "cliente_func", "tipo": "tcp", "destino": "172.20.0.2", "porta": 22,
+      "servico": "SSH no gateway (22)", "descricao": "acesso ao próprio firewall",
+      "esperado": "bloqueado", "regra": "R15"
+    },
+    {
+      "id": "T12", "origem": "web", "tipo": "tcp", "destino": "172.20.0.10", "porta": 4444,
+      "servico": "estação ouvindo na 4444", "descricao": "servidor web tenta abrir conexão com uma estação",
+      "esperado": "bloqueado", "regra": "R10"
+    }
+  ],
+  "varredura": {
+    "_sobre": "Varredura nmap feita de cada estação nas duas fases. 'abertas_esperadas' são as únicas portas que devem aparecer abertas com o firewall seguro.",
+    "portas": "22,80,443,3306,5432,8000,8443",
+    "alvos": ["172.21.0.10", "172.21.0.11"],
+    "abertas_esperadas": {
+      "cliente_func": ["172.21.0.10:80", "172.21.0.10:443"],
+      "cliente_rh": ["172.21.0.10:80", "172.21.0.10:443", "172.21.0.10:8443"]
+    }
+  }
+}
